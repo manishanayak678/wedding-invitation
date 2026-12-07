@@ -230,27 +230,56 @@ if('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: red
  sync();root.classList.add('samsung-art');new MutationObserver(sync).observe(frame,{attributes:true,attributeFilter:['class']});window.addEventListener('resize',sync);
 })();
 </script>
-<audio id="weddingMusic" src="wedding-music.mp3" preload="auto" autoplay loop playsinline></audio>
+<audio id="weddingMusic" src="wedding-music.mp3" preload="auto" loop playsinline></audio>
 <button id="weddingMusicToggle" type="button" hidden aria-label="Play background music" aria-pressed="false" title="Play background music">♫</button>
 <script>
 (function(){
  const music=document.getElementById('weddingMusic');
  const toggle=document.getElementById('weddingMusicToggle');
- let started=false, manuallyPaused=false;
+ const openButton=document.getElementById('open');
+ const replay=document.getElementById('replay');
+ let invitationOpened=false, manuallyPaused=false, started=false, pending=false;
  music.volume=0.35;
- function sync(){const playing=!music.paused;toggle.textContent=playing?'Ⅱ':'♫';toggle.setAttribute('aria-pressed',String(playing));const label=playing?'Pause background music':'Play background music';toggle.setAttribute('aria-label',label);toggle.title=label;}
- function play(){if(music.error||manuallyPaused)return;toggle.hidden=false;try{const p=music.play();if(p&&p.catch)p.catch(sync);}catch(e){sync();}}
- function startOnGesture(e){if(started||manuallyPaused||!e.isTrusted||toggle.contains(e.target))return;play();}
- music.addEventListener('loadedmetadata',function(){toggle.hidden=false;sync();});
- music.addEventListener('error',function(){toggle.hidden=true;});
- music.addEventListener('playing',function(){started=true;sync();});
- music.addEventListener('play',sync);music.addEventListener('pause',sync);
- toggle.addEventListener('click',function(){if(music.paused){manuallyPaused=false;play();}else{manuallyPaused=true;music.pause();}});
- document.addEventListener('click',startOnGesture,true);
- document.addEventListener('pointerup',startOnGesture,true);
- document.addEventListener('touchend',startOnGesture,{capture:true,passive:true});
- document.addEventListener('keydown',startOnGesture,true);
- play();
+ function sync(){
+   const playing=invitationOpened&&!music.paused;
+   toggle.hidden=!invitationOpened||!!music.error;
+   toggle.textContent=playing?'Ⅱ':'♫';
+   toggle.setAttribute('aria-pressed',String(playing));
+   const label=playing?'Pause background music':'Play background music';
+   toggle.setAttribute('aria-label',label);toggle.title=label;
+ }
+ function play(){
+   if(!invitationOpened||music.error||manuallyPaused||pending||!music.paused)return;
+   pending=true;
+   try{
+     const p=music.play();
+     if(p&&p.then)p.then(()=>{pending=false;if(!invitationOpened||manuallyPaused)music.pause();sync();},()=>{pending=false;sync();});
+     else {pending=false;sync();}
+   }catch(e){pending=false;sync();}
+ }
+ openButton.addEventListener('click',function(){
+   if(invitationOpened)return;
+   invitationOpened=true;manuallyPaused=false;started=false;sync();play();
+ });
+ replay.addEventListener('click',function(){
+   invitationOpened=false;started=false;manuallyPaused=false;
+   music.pause();try{music.currentTime=0;}catch(e){}sync();
+ });
+ music.addEventListener('loadedmetadata',sync);
+ music.addEventListener('error',sync);
+ music.addEventListener('playing',function(){if(!invitationOpened||manuallyPaused){music.pause();return;}started=true;sync();});
+ music.addEventListener('play',function(){if(!invitationOpened||manuallyPaused)music.pause();sync();});
+ music.addEventListener('pause',sync);
+ toggle.addEventListener('click',function(){
+   if(!invitationOpened)return;
+   if(music.paused){manuallyPaused=false;play();}else{manuallyPaused=true;music.pause();}
+ });
+ // If a browser blocks the initial request, retry on a later gesture only after opening.
+ document.addEventListener('click',function(e){
+   if(!invitationOpened||started||manuallyPaused||!e.isTrusted||toggle.contains(e.target)||openButton.contains(e.target)||replay.contains(e.target))return;
+   play();
+ });
+ sync();
 })();
 </script>
 </body></html>
