@@ -173,21 +173,27 @@ if('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: red
  sync();root.classList.add('samsung-art');new MutationObserver(sync).observe(frame,{attributes:true,attributeFilter:['class']});window.addEventListener('resize',sync);
 })();
 </script>
-<audio id="weddingMusic" src="wedding-music.mp3" preload="metadata" loop></audio>
+<audio id="weddingMusic" src="wedding-music.mp3" preload="auto" autoplay loop playsinline></audio>
 <button id="weddingMusicToggle" type="button" hidden aria-label="Play background music" aria-pressed="false" title="Play background music">♫</button>
 <script>
 (function(){
  const music=document.getElementById('weddingMusic');
  const toggle=document.getElementById('weddingMusicToggle');
- const cover=document.getElementById('open');
+ let started=false, manuallyPaused=false;
  music.volume=0.35;
  function sync(){const playing=!music.paused;toggle.textContent=playing?'Ⅱ':'♫';toggle.setAttribute('aria-pressed',String(playing));const label=playing?'Pause background music':'Play background music';toggle.setAttribute('aria-label',label);toggle.title=label;}
- function play(){try{const p=music.play();if(p&&p.catch)p.catch(sync);}catch(e){sync();}}
+ function play(){if(music.error||manuallyPaused)return;toggle.hidden=false;try{const p=music.play();if(p&&p.catch)p.catch(sync);}catch(e){sync();}}
+ function startOnGesture(e){if(started||manuallyPaused||!e.isTrusted||toggle.contains(e.target))return;play();}
  music.addEventListener('loadedmetadata',function(){toggle.hidden=false;sync();});
  music.addEventListener('error',function(){toggle.hidden=true;});
+ music.addEventListener('playing',function(){started=true;sync();});
  music.addEventListener('play',sync);music.addEventListener('pause',sync);
- toggle.addEventListener('click',function(){if(music.paused)play();else music.pause();});
- if(cover)cover.addEventListener('click',function(){if(!music.error){toggle.hidden=false;play();}},{once:true});
+ toggle.addEventListener('click',function(){if(music.paused){manuallyPaused=false;play();}else{manuallyPaused=true;music.pause();}});
+ document.addEventListener('click',startOnGesture,true);
+ document.addEventListener('pointerup',startOnGesture,true);
+ document.addEventListener('touchend',startOnGesture,{capture:true,passive:true});
+ document.addEventListener('keydown',startOnGesture,true);
+ play();
 })();
 </script>
 </body></html>
