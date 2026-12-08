@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Wedding Invitation</title>
+  <style>
+    html { color-scheme: light; background: #e7c9c8; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; color: #71333f; font-family: Georgia, serif; text-align: center; }
+    a { color: inherit; }
+  </style>
+</head>
+<body>
+  <p id="loading" role="status">Opening your wedding invitation…</p>
+  <script>
+  (async function () {
+    try {
+      const source = await fetch(new URL('index.html', location.href), {cache: 'no-cache'});
+      if (!source.ok) throw new Error('Unable to retrieve the original invitation.');
+      let html = await source.text();
+      // Remove the entire Haldi event and the following decorative separator.
+      const haldi = /<article\b[^>]*class=["'][^"']*\bart-card\s+haldi\b[^"']*["'][^>]*>[\s\S]*?<\/article>\s*<div aria-hidden="true" class="flow-thread">[\s\S]*?<\/div>/;
+      if (!haldi.test(html)) throw new Error('The original invitation layout has changed.');
+      html = html.replace(haldi, '');
+      // Preserve the original raster artwork assignments in Samsung Internet.
+      const originalMapping = "const targets=[...document.querySelectorAll('.event-info')].map((el,i)=>[el,'event'+i+'_']);";
+      const stableMapping = "const targets=[...document.querySelectorAll('.event-info')].map(el=>[el,'event'+({mehendi:0,wedding:2,reception:3}[['mehendi','wedding','reception'].find(k=>el.closest('.art-card').classList.contains(k))])+'_']);";
+      if (html.includes(originalMapping)) {
+        html = html.replace(originalMapping, stableMapping);
+        // Drop the now-unused embedded Haldi text artwork as well.
+        html = html.replace(/"event1_(?:340|400|500)":"data:[^"\r\n]*",/g, '');
+      } else if (html.includes('SamsungBrowser') && html.includes("'event'+i")) {
+        throw new Error('The browser-specific invitation layout has changed.');
+      }
+      // Render the original document, including its scripts and music controls.
+      // Its relative asset URLs resolve within the same repository directory.
+      document.open();
+      document.write(html);
+      document.close();
+    } catch (err) {
+      console.error(err);
+      const status = document.getElementById('loading');
+      if (status) status.textContent = 'The invitation could not be opened. Please refresh this page and try again.';
+    }
+  })();
+  </script>
+</body>
+</html>
