@@ -230,7 +230,7 @@ if('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: red
  sync();root.classList.add('samsung-art');new MutationObserver(sync).observe(frame,{attributes:true,attributeFilter:['class']});window.addEventListener('resize',sync);
 })();
 </script>
-<audio id="weddingMusic" preload="none" loop playsinline src="../wedding-music.mp3"></audio>
+<audio id="weddingMusic" preload="auto" loop playsinline src="../wedding-music.mp3"></audio>
 <button id="weddingMusicToggle" type="button" hidden aria-label="Play background music" aria-pressed="false" title="Play background music">▶</button>
 <script id="music-after-open-only">
 (function(){
